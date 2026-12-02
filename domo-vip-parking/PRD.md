@@ -77,7 +77,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 - Confirmed the demo scope: simulated $100 USD annual waitlist fee, employee self-service, spot/capacity views, informational position lookup, and random allocation when a holder leaves or a pass is reclaimed.
 - Implemented the Flask, MySQL, and PyMySQL demo in the `domo-vip-parking` project directory. It includes ten seeded VIP spots (eight sample occupied, two open), enrollment and renewal records, position lookup, random awards, and a staff-key-protected vacancy action.
 - Used an HTML/CSS capacity display rather than generating charts; FusionCharts is therefore not needed for this version.
-- Initialized the local Git repository on `main` and configured `origin` to the supplied GitHub repository. Added the repository guidance, glossary, and initial architecture decision record. Local changes remain uncommitted and have not been pushed.
+- Initialized the local Git repository and configured `origin` to the supplied GitHub repository. Added the repository guidance, glossary, and initial architecture decision record.
 - Published this PRD as GitHub issue [#1](https://github.com/tylervaldezzz/bit4444aiproject/issues/1) with the `ready-for-agent` label; the label was created because it was not present in the repository.
 - At initial PRD publication, GitHub issue details and the label were verified, workspace diagnostics reported no file errors, and Python tests could not run because Python/MySQL were unavailable and the Docker engine was offline. The later containerized test run is recorded below.
 
@@ -88,3 +88,8 @@ Provide a responsive web application that displays the ten VIP spots and current
 - Started both services successfully. MySQL and Flask reported healthy, the browser rendered the dashboard at `http://127.0.0.1:5000`, and the HTTP check returned 200 with all ten seeded spots (eight occupied, two open).
 - Ran the focused lottery unit suite inside the Python container: all three tests passed.
 - Route-to-database tests for enrollment, renewal, position lookup, and a vacancy-triggered draw remain future validation work.
+
+### 2026-12-02 — Review commit
+
+- Committed the app, PRD, Docker setup, and repository docs as `645a860` on local branch `feature/domo-vip-parking-prd`, based on `origin/main`.
+- The commit has not been pushed. The pre-existing untracked `.github/` directory was left untouched and excluded.

@@ -1,0 +1,47 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: domo_vip_parking
+      MYSQL_USER: parking_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-parking-demo-change-me}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-parking-root-demo-change-me}
+    volumes:
+      - parking_mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping --host=127.0.0.1 --user=root --password="$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: parking_app
+      DB_PASSWORD: ${DB_PASSWORD:-parking-demo-change-me}
+      DB_NAME: domo_vip_parking
+      DOMO_EMAIL_DOMAIN: ${DOMO_EMAIL_DOMAIN:-domo.com}
+      DOMO_STAFF_KEY: ${DOMO_STAFF_KEY:-demo-staff-key}
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/').read()"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  parking_mysql_data:

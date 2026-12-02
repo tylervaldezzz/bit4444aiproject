@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}DOMO VIP Parking — your space, closer{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="eyebrow-line"></span> A better start to every workday</div>
+    <h1>Your space.<br><span>Closer.</span></h1>
+    <p class="hero-subtitle">Ten of the best parking spots at DOMO. Join the annual waitlist for a chance at the next opening.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="#join">Get on the waitlist <span aria-hidden="true">↗</span></a>
+      <a class="text-link" href="#spots">Explore the spots <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-footnote"><span class="live-dot"></span> Your annual membership keeps your place in the draw</div>
+  </div>
+  <div class="hero-visual" aria-label="Illustration of a reserved VIP parking spot">
+    <div class="visual-glow"></div>
+    <div class="parking-scene">
+      <div class="scene-label"><span>DOMO HQ</span><span>VIP ACCESS</span></div>
+      <div class="parking-lines"><i></i><i></i><i></i><i></i></div>
+      <div class="parking-car">
+        <div class="car-shadow"></div>
+        <div class="car-body"><div class="car-roof"></div><div class="car-window"></div><div class="car-light"></div></div>
+        <div class="car-wheel wheel-left"></div><div class="car-wheel wheel-right"></div>
+      </div>
+      <div class="scene-spot"><span>VIP</span><strong>01</strong></div>
+      <div class="scene-bottom"><span>THE BEST SPOT IN THE LOT</span><span>40° 45' 36.0" N</span></div>
+    </div>
+    <div class="floating-note"><span class="note-icon">✳</span><span><b>10 premium spaces</b><small>One fair draw at a time</small></span></div>
+    <span class="visual-index">01 — 10</span>
+  </div>
+  <div class="hero-coordinate">DOMO CORPORATION&nbsp; · &nbsp;PARKING PROGRAM</div>
+</section>
+
+<section class="metrics" aria-label="Parking program overview">
+  <div class="metric-intro"><span class="section-kicker">AT A GLANCE</span><p>A little more room<br>in your day.</p></div>
+  <div class="metric">
+    <span class="metric-value">{{ capacity }}</span>
+    <span class="metric-label">VIP SPACES</span>
+    <span class="metric-note">The best in the lot</span>
+  </div>
+  <div class="metric">
+    <span class="metric-value">{{ available_count }}<small> / {{ capacity }}</small></span>
+    <span class="metric-label">OPEN NOW</span>
+    <span class="metric-note">Open spots go to a lottery</span>
+  </div>
+  <div class="metric metric-last">
+    <span class="metric-value">{{ waitlist_count }}</span>
+    <span class="metric-label">ON THE WAITLIST</span>
+    <span class="metric-note">Annual membership · {{ annual_fee }}/year</span>
+  </div>
+</section>
+
+<section class="spots-section section-wrap" id="spots">
+  <div class="section-heading">
+    <div><span class="section-kicker">THE PREMIUM TEN</span><h2>Find your next<br>favorite spot.</h2></div>
+    <p>Close to the door. Covered from the weather.<br>When a spot opens, our lottery picks a member at random.</p>
+  </div>
+  <div class="capacity-row">
+    <div class="capacity-caption"><span><i class="legend-dot occupied"></i>In use <b>{{ occupied_count }}</b></span><span><i class="legend-dot available"></i>Available <b>{{ available_count }}</b></span></div>
+    <span class="capacity-label">{{ occupied_count }} OF {{ capacity }} RESERVED</span>
+  </div>
+  <div class="capacity-track" role="img" aria-label="{{ occupied_count }} of {{ capacity }} VIP spaces are currently in use">
+    <span style="width: {{ (occupied_count / capacity * 100) if capacity else 0 }}%"></span>
+  </div>
+  <div class="spot-grid">
+    {% for spot in spots %}
+      <article class="spot-card {{ 'spot-occupied' if spot.status == 'occupied' else 'spot-open' }}">
+        <div class="spot-card-top"><span class="spot-id">{{ spot.display_name }}</span><span class="spot-status"><i></i>{{ 'IN USE' if spot.status == 'occupied' else 'OPEN' }}</span></div>
+        <div class="spot-illustration"><span class="spot-p">P</span><span class="spot-stripe"></span><span class="spot-stripe"></span><span class="spot-stripe"></span></div>
+        <div class="spot-card-bottom"><span>{{ spot.location_description }}</span><span aria-hidden="true">↗</span></div>
+      </article>
+    {% endfor %}
+  </div>
+  <form class="staff-release" action="{{ url_for('vacate_spot') }}" method="post">
+    <div><span class="section-kicker">DEMO STAFF ACTION</span><p>Simulate a pass holder leaving or a pass being reclaimed. The next eligible member is chosen automatically.</p></div>
+    <label>Spot
+      <select name="spot_code" required>
+        {% for spot in spots if spot.status == 'occupied' %}
+          <option value="{{ spot.spot_code }}">{{ spot.display_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Staff key
+      <input type="password" name="staff_key" placeholder="Set DOMO_STAFF_KEY" required>
+    </label>
+    <button class="button button-dark" type="submit">Open spot <span aria-hidden="true">↗</span></button>
+  </form>
+</section>
+
+<section class="join-section" id="join">
+  <div class="join-art">
+    <span class="join-orbit orbit-one"></span><span class="join-orbit orbit-two"></span>
+    <div class="join-stamp"><span>DOMO</span><b>VIP</b><small>PARKING</small></div>
+    <span class="join-art-copy">A closer<br>kind of Monday.</span>
+    <span class="join-art-number">10 / 10</span>
+  </div>
+  <div class="join-content">
+    <span class="section-kicker">YOUR NEXT STEP</span>
+    <h2>Good parking<br>is worth the wait.</h2>
+    <p>Join with your DOMO email. Your annual membership is <strong>{{ annual_fee }}/year</strong>, paid in this demo with no real charge. When one of the ten spots opens, the lottery gives every active member an equal chance.</p>
+    <form class="form-card" action="{{ url_for('join_waitlist') }}" method="post" id="join-form">
+      <label for="full-name">Your name</label>
+      <input id="full-name" type="text" name="full_name" autocomplete="name" maxlength="120" placeholder="e.g. Jordan Lee" required>
+      <label for="work-email">DOMO work email</label>
+      <input id="work-email" type="email" name="email" autocomplete="email" placeholder="you@domo.com" required>
+      <label class="check-row"><input type="checkbox" name="confirm_fee" value="yes" required><span>I agree to the simulated {{ annual_fee }} annual waitlist fee.</span></label>
+      <button class="button button-primary button-wide" type="submit">Join the waitlist <span aria-hidden="true">↗</span></button>
+      <small class="form-fineprint">No card details collected. The demo records a simulated payment.</small>
+    </form>
+  </div>
+</section>
+
+<section class="renew-section" id="renew">
+  <div class="renew-copy"><span class="section-kicker">ALREADY A MEMBER?</span><h2>Keep your place<br>in the draw.</h2><p>Renew each year to stay eligible. Memberships that expire are left out of the lottery.</p></div>
+  <div class="renew-actions">
+    <form class="renew-form" action="{{ url_for('renew_waitlist') }}" method="post">
+      <label for="renew-email">DOMO work email</label>
+      <input id="renew-email" type="email" name="email" placeholder="you@domo.com" required>
+      <label class="check-row"><input type="checkbox" name="confirm_fee" value="yes" required><span>Renew for {{ annual_fee }} (simulated payment)</span></label>
+      <button class="button button-dark" type="submit">Renew membership <span aria-hidden="true">↗</span></button>
+    </form>
+    <form class="position-form" action="{{ url_for('waitlist_position') }}" method="post" id="position">
+      <label for="position-email">Check your waitlist position</label>
+      <div><input id="position-email" type="email" name="email" placeholder="you@domo.com" required><button class="button button-dark" type="submit">Check <span aria-hidden="true">↗</span></button></div>
+      <small>Position is a reference only; spots are awarded randomly.</small>
+    </form>
+  </div>
+</section>
+
+<section class="how-section">
+  <div class="how-heading"><span class="section-kicker">SIMPLE BY DESIGN</span><h2>Fair. Clear.<br>Closer.</h2></div>
+  <div class="how-steps">
+    <article><span class="step-number">01</span><div><h3>Join the list</h3><p>Verify with your DOMO email and activate your membership for {{ annual_fee }} a year.</p></div></article>
+    <article><span class="step-number">02</span><div><h3>Stay current</h3><p>Renew annually to keep your eligibility. Expired memberships aren't included in a draw.</p></div></article>
+    <article><span class="step-number">03</span><div><h3>Get picked</h3><p>When a VIP space opens, one eligible member is chosen at random and assigned the spot.</p></div></article>
+  </div>
+</section>
+{% endblock %}

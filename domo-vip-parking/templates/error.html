@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Service unavailable — DOMO VIP Parking{% endblock %}
+{% block content %}
+<section class="error-page">
+  <span class="section-kicker">TEMPORARY SETBACK</span>
+  <h1>We can’t reach<br>the parking list.</h1>
+  <p>{{ message }}</p>
+  <a class="button button-primary" href="{{ url_for('index') }}">Try again <span aria-hidden="true">↗</span></a>
+</section>
+{% endblock %}

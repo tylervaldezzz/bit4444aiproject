@@ -6,7 +6,7 @@ DOMO employees have no clear, consistent way to request one of the ten premium p
 
 ## Solution
 
-Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and staff can simulate a spot becoming vacant with a configured demo key.
+Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and staff can simulate a spot becoming vacant.
 
 ## User Stories
 

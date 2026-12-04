@@ -47,7 +47,8 @@ Provide a responsive web application that displays the ten VIP spots and current
 - The lottery selects an eligible member randomly when the application assigns an open spot. The displayed waitlist position is a join-time reference and has no effect on selection.
 - Employees are screened using a configurable work-email domain. The demo does not verify mailbox ownership or provide authenticated employee accounts.
 - Anyone can use the demo vacancy action. It is a prototype control, not production authorization.
-- Every car tied to an employee must have a year, make, model, and a distinct plate (1-7 characters inclusive). There should only be an option to add a second car and never a third.
+- Members can add, edit, and remove up to two vehicles for an active reservation or awarded pass. Each vehicle has a model year, make, model, and a globally unique plate of 1-7 characters.
+- Vehicle management uses work-email lookup and is not authenticated; it is a demo flow, not production authorization.
 - Employees on the waitlist are able to delete their waitlist reservation which deletes their information and car information from the database. If they wish to return they must sign up again from scratch.
 - A clean database is seeded with ten spots, eight sample occupied spots, and two open spots.
 - Capacity is rendered with HTML/CSS. No chart is generated, so FusionCharts is not required in this release.
@@ -59,7 +60,8 @@ Provide a responsive web application that displays the ten VIP spots and current
 - Test employee-domain validation, enrollment and duplicate prevention, simulated payment periods, renewal, reference position, vacancy handling, random awards, and the exclusion of expired memberships.
 - Keep focused lottery unit tests for the important edge cases: no open spot, no eligible member, and a successful assignment.
 - Ensure tests assert externally visible behavior and database state, not the specific SQL statements or private helper implementation.
-- No established application-level test suite or test conventions existed in the app workspace when this PRD was drafted. The prototype includes focused unit cases for the lottery helper; route-to-database integration coverage is the next seam to add.
+- Vehicle route tests cover add, edit, remove, field validation, plate-length boundaries, duplicate plates, and the two-vehicle limit while checking persisted MySQL state.
+- The current integration tests create unique employee records in the configured MySQL database and clean them up; they do not yet provision a separate test database.
 
 ## Out of Scope
 
@@ -101,3 +103,9 @@ Provide a responsive web application that displays the ten VIP spots and current
 
 - Committed the app, PRD, Docker setup, and repository docs as `645a860` on local branch `feature/domo-vip-parking-prd`, based on `origin/main`.
 - The commit has not been pushed. The pre-existing untracked `.github/` directory was left untouched and excluded.
+
+### 2026-12-04 — Vehicle reservation management
+
+- Added persistent vehicle records and member self-service lookup, add, edit, and remove flows for active reservations and awarded passes.
+- Enforced a maximum of two vehicles per member and globally unique normalized plates of 1-7 characters; vehicle year, make, and model are validated.
+- Added MySQL-backed route tests for vehicle CRUD, field and plate-length validation, duplicate plates, and the per-member limit. The complete containerized test suite passes.

@@ -110,6 +110,91 @@
   </div>
 </section>
 
+<section class="vehicle-section" id="vehicles">
+  <div class="vehicle-heading">
+    <span class="section-kicker">YOUR RESERVATION</span>
+    <h2>Keep your vehicle<br>details up to date.</h2>
+    <p>Register up to two vehicles for your active waitlist reservation or awarded pass. Each plate must be unique.</p>
+    <form class="vehicle-lookup" action="{{ url_for('lookup_vehicles') }}" method="post">
+      <label for="vehicle-email">DOMO work email</label>
+      <div>
+        <input id="vehicle-email" type="email" name="email" value="{{ vehicle_email }}" placeholder="you@domo.com" required>
+        <button class="button button-dark" type="submit">Manage vehicles <span aria-hidden="true">↗</span></button>
+      </div>
+      <small>This demo uses email lookup and does not verify account ownership.</small>
+    </form>
+  </div>
+  {% if vehicle_email %}
+    <div class="vehicle-manager">
+      {% if vehicle_member_found %}
+        <h3>Vehicles for {{ vehicle_email }}</h3>
+        <p class="vehicle-count">{{ vehicles|length }} of 2 vehicles registered</p>
+        {% if vehicles %}
+          <div class="vehicle-list">
+            {% for vehicle in vehicles %}
+              <article class="vehicle-card">
+                <form action="{{ url_for('update_vehicle', vehicle_id=vehicle.id) }}" method="post">
+                  <input type="hidden" name="email" value="{{ vehicle_email }}">
+                  <div class="vehicle-fields">
+                    <label>Year
+                      <input type="number" name="year" min="1886" max="{{ max_vehicle_year }}" value="{{ vehicle.year }}" required>
+                    </label>
+                    <label>Make
+                      <input type="text" name="make" maxlength="80" value="{{ vehicle.make }}" required>
+                    </label>
+                    <label>Model
+                      <input type="text" name="model" maxlength="80" value="{{ vehicle.model }}" required>
+                    </label>
+                    <label>Plate
+                      <input type="text" name="plate" minlength="1" maxlength="7" value="{{ vehicle.plate }}" required>
+                    </label>
+                  </div>
+                  <div class="vehicle-actions">
+                    <button class="button button-dark" type="submit">Save changes</button>
+                  </div>
+                </form>
+                <form class="vehicle-remove" action="{{ url_for('delete_vehicle', vehicle_id=vehicle.id) }}" method="post">
+                  <input type="hidden" name="email" value="{{ vehicle_email }}">
+                  <button class="text-button" type="submit">Remove vehicle</button>
+                </form>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="vehicle-empty">No vehicles are registered yet.</p>
+        {% endif %}
+        {% if vehicles|length < 2 %}
+          <form class="vehicle-card vehicle-add" action="{{ url_for('add_vehicle') }}" method="post">
+            <input type="hidden" name="email" value="{{ vehicle_email }}">
+            <h3>Add a vehicle</h3>
+            <div class="vehicle-fields">
+              <label>Year
+                <input type="number" name="year" min="1886" max="{{ max_vehicle_year }}" placeholder="2024" required>
+              </label>
+              <label>Make
+                <input type="text" name="make" maxlength="80" placeholder="Make" required>
+              </label>
+              <label>Model
+                <input type="text" name="model" maxlength="80" placeholder="Model" required>
+              </label>
+              <label>Plate
+                <input type="text" name="plate" minlength="1" maxlength="7" placeholder="ABC123" required>
+              </label>
+            </div>
+            <div class="vehicle-actions">
+              <button class="button button-primary" type="submit">Add vehicle <span aria-hidden="true">↗</span></button>
+            </div>
+          </form>
+        {% else %}
+          <p class="vehicle-limit">You have reached the two-vehicle limit. Remove one to add another.</p>
+        {% endif %}
+      {% else %}
+        <p class="vehicle-empty">No active reservation or awarded pass was found for this DOMO email.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
 <section class="renew-section" id="renew">
   <div class="renew-copy"><span class="section-kicker">ALREADY A MEMBER?</span><h2>Keep your place<br>in the draw.</h2><p>Renew each year to stay eligible. Memberships that expire are left out of the lottery.</p></div>
   <div class="renew-actions">

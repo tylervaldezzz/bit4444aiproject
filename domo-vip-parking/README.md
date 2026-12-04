@@ -38,6 +38,9 @@ To run the focused lottery tests inside the built Python image:
 docker compose run --rm --no-deps web python -m unittest discover -s tests
 ```
 
+The test suite uses unique test employee records in the configured MySQL
+database and removes those records when the tests finish.
+
 ## Demo configuration
 
 Compose defaults are suitable for a local demo. Override them through
@@ -60,6 +63,11 @@ that value in the dashboard's demo staff action.
 
 - Joining and renewing records a **simulated $100 USD annual fee**. No card or
   payment provider is involved.
+- Members can add, edit, and remove up to two vehicles on an active reservation
+  or awarded pass. Each vehicle requires a year, make, model, and a globally
+  unique plate of 1–7 characters.
+- Vehicle management uses a DOMO email lookup, like the rest of this demo. It
+  does not verify account ownership and is not production authorization.
 - New members are picked at random for open spots. When an occupied spot is
   vacated through the demo staff control, one eligible waitlist member is drawn
   automatically.

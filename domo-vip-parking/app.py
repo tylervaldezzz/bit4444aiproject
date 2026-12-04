@@ -1,4 +1,6 @@
 import os
+import re
+from datetime import date
 
 import pymysql
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -8,6 +10,8 @@ from services import draw_one
 
 
 ANNUAL_FEE_CENTS = 10000
+MAX_VEHICLES_PER_EMPLOYEE = 2
+MAX_VEHICLE_YEAR = date.today().year + 1
 EMAIL_DOMAIN = os.getenv("DOMO_EMAIL_DOMAIN", "domo.com").lower().lstrip("@")
 
 app = Flask(__name__)
@@ -52,10 +56,88 @@ def get_dashboard_data():
     }
 
 
+def get_vehicle_employee(cursor, email, lock=False):
+    cursor.execute(
+        "SELECT id FROM employees WHERE email = %s" + (" FOR UPDATE" if lock else ""),
+        (email,),
+    )
+    employee = cursor.fetchone()
+    if employee is None:
+        return None
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM waitlist_entries
+        WHERE employee_id = %s
+            AND ((status = 'active' AND expires_at > NOW()) OR status = 'awarded')
+        ORDER BY id DESC
+        LIMIT 1
+        """ + (" FOR UPDATE" if lock else ""),
+        (employee["id"],),
+    )
+    if cursor.fetchone() is None:
+        return None
+    return employee
+
+
+def get_vehicle_page_data(email):
+    data = {
+        "vehicle_email": email,
+        "vehicle_member_found": False,
+        "vehicles": [],
+        "max_vehicle_year": MAX_VEHICLE_YEAR,
+    }
+    if not email or len(email) > 254 or not is_employee_email(email):
+        return data
+
+    with connect() as connection:
+        with connection.cursor() as cursor:
+            employee = get_vehicle_employee(cursor, email)
+            if employee is not None:
+                cursor.execute(
+                    """
+                    SELECT id, model_year AS year, make, model, plate
+                    FROM vehicles
+                    WHERE employee_id = %s
+                    ORDER BY id
+                    """,
+                    (employee["id"],),
+                )
+                data["vehicles"] = cursor.fetchall()
+                data["vehicle_member_found"] = True
+    return data
+
+
+def validate_vehicle_form(form):
+    year_value = form.get("year", "").strip()
+    make = form.get("make", "").strip()
+    model = form.get("model", "").strip()
+    plate = form.get("plate", "").strip().upper()
+
+    if not re.fullmatch(r"[0-9]{4}", year_value):
+        return None, "Enter a four-digit vehicle year."
+    year = int(year_value)
+    if year < 1886 or year > MAX_VEHICLE_YEAR:
+        return None, f"Enter a vehicle year between 1886 and {MAX_VEHICLE_YEAR}."
+    if not make or len(make) > 80:
+        return None, "Enter a vehicle make (up to 80 characters)."
+    if not model or len(model) > 80:
+        return None, "Enter a vehicle model (up to 80 characters)."
+    if not 1 <= len(plate) <= 7:
+        return None, "Enter a license plate between 1 and 7 characters."
+    return {"year": year, "make": make, "model": model, "plate": plate}, None
+
+
+def redirect_to_vehicles(email=""):
+    return redirect(url_for("index", vehicle_email=email) + "#vehicles")
+
+
 @app.route("/")
 def index():
     data = get_dashboard_data()
     data["annual_fee"] = fee_label()
+    data.update(get_vehicle_page_data(request.args.get("vehicle_email", "").strip().lower()))
     return render_template("index.html", **data)
 
 
@@ -255,6 +337,151 @@ def waitlist_position():
         "info",
     )
     return redirect(url_for("index") + "#position")
+
+
+@app.post("/vehicles/lookup")
+def lookup_vehicles():
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > 254 or not is_employee_email(email):
+        flash("Use your DOMO work email address to manage vehicles.", "error")
+        return redirect_to_vehicles()
+    return redirect_to_vehicles(email)
+
+
+@app.post("/vehicles/add")
+def add_vehicle():
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > 254 or not is_employee_email(email):
+        flash("Use your DOMO work email address to manage vehicles.", "error")
+        return redirect_to_vehicles()
+    vehicle, error = validate_vehicle_form(request.form)
+    if error:
+        flash(error, "error")
+        return redirect_to_vehicles(email)
+
+    try:
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                connection.begin()
+                employee = get_vehicle_employee(cursor, email, lock=True)
+                if employee is None:
+                    connection.rollback()
+                    flash("No active reservation or awarded pass was found for that email.", "error")
+                    return redirect_to_vehicles(email)
+
+                cursor.execute(
+                    "SELECT COUNT(*) AS total FROM vehicles WHERE employee_id = %s",
+                    (employee["id"],),
+                )
+                if cursor.fetchone()["total"] >= MAX_VEHICLES_PER_EMPLOYEE:
+                    connection.rollback()
+                    flash("A reservation can have no more than two vehicles.", "error")
+                    return redirect_to_vehicles(email)
+
+                cursor.execute(
+                    """
+                    INSERT INTO vehicles (employee_id, model_year, make, model, plate)
+                    VALUES (%s, %s, %s, %s, %s)
+                    """,
+                    (
+                        employee["id"],
+                        vehicle["year"],
+                        vehicle["make"],
+                        vehicle["model"],
+                        vehicle["plate"],
+                    ),
+                )
+                connection.commit()
+    except pymysql.err.IntegrityError as error:
+        if not error.args or error.args[0] != 1062:
+            raise
+        flash("That license plate is already registered.", "error")
+        return redirect_to_vehicles(email)
+
+    flash("Vehicle added to your reservation.", "success")
+    return redirect_to_vehicles(email)
+
+
+@app.post("/vehicles/<int:vehicle_id>/update")
+def update_vehicle(vehicle_id):
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > 254 or not is_employee_email(email):
+        flash("Use your DOMO work email address to manage vehicles.", "error")
+        return redirect_to_vehicles()
+    vehicle, error = validate_vehicle_form(request.form)
+    if error:
+        flash(error, "error")
+        return redirect_to_vehicles(email)
+
+    try:
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                connection.begin()
+                employee = get_vehicle_employee(cursor, email, lock=True)
+                if employee is None:
+                    connection.rollback()
+                    flash("No active reservation or awarded pass was found for that email.", "error")
+                    return redirect_to_vehicles(email)
+                cursor.execute(
+                    "SELECT id FROM vehicles WHERE id = %s AND employee_id = %s FOR UPDATE",
+                    (vehicle_id, employee["id"]),
+                )
+                if cursor.fetchone() is None:
+                    connection.rollback()
+                    flash("That vehicle was not found on your reservation.", "error")
+                    return redirect_to_vehicles(email)
+                cursor.execute(
+                    """
+                    UPDATE vehicles
+                    SET model_year = %s, make = %s, model = %s, plate = %s
+                    WHERE id = %s AND employee_id = %s
+                    """,
+                    (
+                        vehicle["year"],
+                        vehicle["make"],
+                        vehicle["model"],
+                        vehicle["plate"],
+                        vehicle_id,
+                        employee["id"],
+                    ),
+                )
+                connection.commit()
+    except pymysql.err.IntegrityError as error:
+        if not error.args or error.args[0] != 1062:
+            raise
+        flash("That license plate is already registered.", "error")
+        return redirect_to_vehicles(email)
+
+    flash("Vehicle details updated.", "success")
+    return redirect_to_vehicles(email)
+
+
+@app.post("/vehicles/<int:vehicle_id>/delete")
+def delete_vehicle(vehicle_id):
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > 254 or not is_employee_email(email):
+        flash("Use your DOMO work email address to manage vehicles.", "error")
+        return redirect_to_vehicles()
+
+    with connect() as connection:
+        with connection.cursor() as cursor:
+            connection.begin()
+            employee = get_vehicle_employee(cursor, email, lock=True)
+            if employee is None:
+                connection.rollback()
+                flash("No active reservation or awarded pass was found for that email.", "error")
+                return redirect_to_vehicles(email)
+            cursor.execute(
+                "DELETE FROM vehicles WHERE id = %s AND employee_id = %s",
+                (vehicle_id, employee["id"]),
+            )
+            if cursor.rowcount == 0:
+                connection.rollback()
+                flash("That vehicle was not found on your reservation.", "error")
+                return redirect_to_vehicles(email)
+            connection.commit()
+    flash("Vehicle removed from your reservation.", "success")
+    return redirect_to_vehicles(email)
 
 
 @app.post("/staff/vacate")

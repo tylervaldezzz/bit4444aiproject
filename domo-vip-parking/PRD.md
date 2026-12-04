@@ -26,21 +26,29 @@ Provide a responsive web application that displays the ten VIP spots and current
 14. As a member with an expired term, I want the application to exclude me from draws until I renew, so that eligibility is tied to a current annual membership.
 15. As a member, I want clear confirmation when I join, renew, or receive a spot, so that I know the outcome of my action.
 16. As authorized demo staff, I want to mark an occupied spot vacant when a holder leaves or a pass is reclaimed, so that the lottery can respond to a real or simulated opening.
-17. As a program operator, I want the vacancy action to require a configured staff key, so that the demo does not expose spot-release controls as an unauthenticated public action.
+17. As a program operator, I want the vacancy action to be available to everyone for demo purposes.
 18. As an employee, I want a newly vacant spot to remain available if there are no eligible members, so that the application does not assign a pass to an expired or nonexistent member.
 19. As a program operator, I want employee, membership, payment-period, and spot-assignment records persisted in MySQL, so that the demo retains state between requests.
 20. As a demo user, I want database connection failures to be explained clearly, so that I know when setup or service availability prevents an action.
 21. As a program operator, I want sample spot occupancy available in a clean demo database, so that capacity and vacancy flows can be demonstrated without first entering ten holders.
 22. As a program owner, I want the demo to avoid presenting simulated payments or email-domain checks as production-grade payment or identity verification, so that the prototype's limitations remain clear.
+23. As a member, I want to add a car with a make, model, year, and plate to my waitlist reservation.
+24. As a member, I want the ability to change my car's details.
+25. As a member, I want the ability to remove a car from my waitlist reservation.
+26. As a member, there should only be the option to add up to 2 cars.
+27. As a member, I can not enter a plate that has already been registered and will be warned and prevented from doing so if I do.
+28. As a member, I want to cancel my reservation and all of my info and cars should be deleted from the waitlist.
 
 ## Implementation Decisions
 
 - The prototype uses Flask for server-rendered pages, MySQL for persistent records, and PyMySQL for database access.
-- The database models employees, ten VIP parking spots, waitlist memberships, and annual fee records. Memberships have an annual expiry date; only active, unexpired entries are eligible for a draw.
+- The database models employees, ten VIP parking spots, waitlist memberships, cars tied to each employee on the list (max 2) and annual fee records. Memberships have an annual expiry date; only active, unexpired entries are eligible for a draw.
 - The annual fee is fixed at $100 USD for the demo. Enrollment and renewal create simulated payment records only; no payment provider or card collection is included.
 - The lottery selects an eligible member randomly when the application assigns an open spot. The displayed waitlist position is a join-time reference and has no effect on selection.
 - Employees are screened using a configurable work-email domain. The demo does not verify mailbox ownership or provide authenticated employee accounts.
-- A configured staff key protects the demo vacancy action. It is a prototype control, not production authorization.
+- Anyone can use the demo vacancy action. It is a prototype control, not production authorization.
+- Every car tied to an employee must have a year, make, model, and a distinct plate (1-7 characters inclusive). There should only be an option to add a second car and never a third.
+- Employees on the waitlist are able to delete their waitlist reservation which deletes their information and car information from the database. If they wish to return they must sign up again from scratch.
 - A clean database is seeded with ten spots, eight sample occupied spots, and two open spots.
 - Capacity is rendered with HTML/CSS. No chart is generated, so FusionCharts is not required in this release.
 - The app is a demo and must not be treated as a production payment or employee access system.

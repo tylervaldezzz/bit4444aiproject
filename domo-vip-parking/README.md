@@ -66,6 +66,9 @@ that value in the dashboard's demo staff action.
 - Members can add, edit, and remove up to two vehicles on an active reservation
   or awarded pass. Each vehicle requires a year, make, model, and a globally
   unique plate of 1–7 characters.
+- Members can cancel a reservation to delete the employee record, waitlist and
+  payment records, and associated vehicles. Awarded passes are released back to
+  the available pool, and returning members must enroll again from scratch.
 - Vehicle management uses a DOMO email lookup, like the rest of this demo. It
   does not verify account ownership and is not production authorization.
 - New members are picked at random for open spots. When an occupied spot is

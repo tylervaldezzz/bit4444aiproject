@@ -348,6 +348,64 @@ def lookup_vehicles():
     return redirect_to_vehicles(email)
 
 
+@app.post("/waitlist/cancel")
+def cancel_waitlist():
+    email = request.form.get("email", "").strip().lower()
+    if len(email) > 254 or not is_employee_email(email):
+        flash("Use your DOMO work email address to cancel.", "error")
+        return redirect(url_for("index") + "#renew")
+
+    try:
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                connection.begin()
+                cursor.execute(
+                    "SELECT id FROM employees WHERE email = %s FOR UPDATE",
+                    (email,),
+                )
+                employee = cursor.fetchone()
+                if employee is None:
+                    connection.rollback()
+                    flash("No reservation or profile was found for that email.", "error")
+                    return redirect(url_for("index") + "#renew")
+
+                employee_id = employee["id"]
+                cursor.execute(
+                    """
+                    UPDATE parking_spots
+                    SET status = 'available', employee_id = NULL
+                    WHERE employee_id = %s
+                    """,
+                    (employee_id,),
+                )
+                cursor.execute(
+                    """
+                    DELETE FROM payments
+                    WHERE waitlist_entry_id IN (
+                        SELECT id FROM waitlist_entries WHERE employee_id = %s
+                    )
+                    """,
+                    (employee_id,),
+                )
+                cursor.execute("DELETE FROM vehicles WHERE employee_id = %s", (employee_id,))
+                cursor.execute(
+                    "DELETE FROM waitlist_entries WHERE employee_id = %s",
+                    (employee_id,),
+                )
+                cursor.execute("DELETE FROM employees WHERE id = %s", (employee_id,))
+                connection.commit()
+    except pymysql.MySQLError:
+        app.logger.exception("Unable to cancel waitlist reservation")
+        raise
+
+    flash(
+        "Your reservation and profile data were deleted. "
+        "Enroll again from scratch if you return.",
+        "success",
+    )
+    return redirect(url_for("index") + "#join")
+
+
 @app.post("/vehicles/add")
 def add_vehicle():
     email = request.form.get("email", "").strip().lower()

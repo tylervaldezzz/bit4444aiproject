@@ -196,6 +196,131 @@ class VehicleRouteTests(unittest.TestCase):
         self.assertIn(b"No vehicles are registered yet.", response.data)
         self.assertIn(b"Add a vehicle", response.data)
 
+    def test_member_can_cancel_reservation_and_all_profile_data_is_removed(self):
+        self.post_vehicle("CANCEL1")
+
+        response = self.client.post(
+            "/waitlist/cancel",
+            data={"email": self.email},
+            follow_redirects=True,
+        )
+
+        self.assertIn(
+            b"Your reservation and profile data were deleted. Enroll again from scratch if you return.",
+            response.data,
+        )
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT id FROM employees WHERE email = %s",
+                    (self.email,),
+                )
+                self.assertIsNone(cursor.fetchone())
+                cursor.execute(
+                    "SELECT id FROM waitlist_entries WHERE employee_id = %s",
+                    (self.employee_id,),
+                )
+                self.assertIsNone(cursor.fetchone())
+                cursor.execute(
+                    "SELECT id FROM vehicles WHERE employee_id = %s",
+                    (self.employee_id,),
+                )
+                self.assertIsNone(cursor.fetchone())
+
+    def test_canceled_member_is_not_found_for_vehicle_management_or_redrawn(self):
+        self.post_vehicle("CANCEL2")
+        self.client.post(
+            "/waitlist/cancel",
+            data={"email": self.email},
+            follow_redirects=True,
+        )
+
+        lookup_response = self.client.post(
+            "/vehicles/lookup",
+            data={"email": self.email},
+            follow_redirects=True,
+        )
+        self.assertIn(
+            b"No active reservation or awarded pass was found",
+            lookup_response.data,
+        )
+
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT id
+                    FROM waitlist_entries
+                    WHERE status = 'active' AND expires_at > NOW() AND employee_id = %s
+                    """,
+                    (self.employee_id,),
+                )
+                self.assertIsNone(cursor.fetchone())
+
+    def test_canceling_an_awarded_member_reopens_their_spot(self):
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE waitlist_entries SET status = 'awarded' WHERE employee_id = %s",
+                    (self.employee_id,),
+                )
+                cursor.execute(
+                    """
+                    UPDATE parking_spots
+                    SET status = 'occupied', employee_id = %s
+                    WHERE spot_code = 'VIP-09'
+                    """,
+                    (self.employee_id,),
+                )
+            connection.commit()
+
+        response = self.client.post(
+            "/waitlist/cancel",
+            data={"email": self.email},
+            follow_redirects=True,
+        )
+
+        self.assertIn(
+            b"Your reservation and profile data were deleted.",
+            response.data,
+        )
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT status, employee_id FROM parking_spots WHERE spot_code = 'VIP-09'"
+                )
+                spot = cursor.fetchone()
+                self.assertEqual(spot["status"], "available")
+                self.assertIsNone(spot["employee_id"])
+
+    def test_expired_member_can_still_cancel_profile_data(self):
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE waitlist_entries SET expires_at = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE employee_id = %s",
+                    (self.employee_id,),
+                )
+            connection.commit()
+        self.post_vehicle("EXPIRED")
+
+        response = self.client.post(
+            "/waitlist/cancel",
+            data={"email": self.email},
+            follow_redirects=True,
+        )
+
+        self.assertIn(
+            b"Your reservation and profile data were deleted.",
+            response.data,
+        )
+        with connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT id FROM employees WHERE id = %s",
+                    (self.employee_id,),
+                )
+                self.assertIsNone(cursor.fetchone())
+
 
 if __name__ == "__main__":
     unittest.main()

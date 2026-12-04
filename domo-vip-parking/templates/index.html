@@ -188,6 +188,15 @@
         {% else %}
           <p class="vehicle-limit">You have reached the two-vehicle limit. Remove one to add another.</p>
         {% endif %}
+        <form class="cancel-reservation" action="{{ url_for('cancel_waitlist') }}" method="post"
+              onsubmit="return confirm('Cancel this reservation and permanently delete your profile and vehicles?');">
+          <input type="hidden" name="email" value="{{ vehicle_email }}">
+          <div>
+            <h3>Cancel reservation</h3>
+            <p>Removing your reservation also deletes your employee and vehicle information.</p>
+          </div>
+          <button class="button button-danger" type="submit">Cancel reservation</button>
+        </form>
       {% else %}
         <p class="vehicle-empty">No active reservation or awarded pass was found for this DOMO email.</p>
       {% endif %}
@@ -208,6 +217,12 @@
       <label for="position-email">Check your waitlist position</label>
       <div><input id="position-email" type="email" name="email" placeholder="you@domo.com" required><button class="button button-dark" type="submit">Check <span aria-hidden="true">↗</span></button></div>
       <small>Position is a reference only; spots are awarded randomly.</small>
+    </form>
+    <form class="cancel-profile-form" action="{{ url_for('cancel_waitlist') }}" method="post"
+          onsubmit="return confirm('Cancel your reservation and permanently delete your profile and vehicles?');">
+      <label for="cancel-email">Cancel your reservation</label>
+      <div><input id="cancel-email" type="email" name="email" placeholder="you@domo.com" required><button class="button button-danger" type="submit">Cancel</button></div>
+      <small>This permanently deletes your employee, reservation, payment, and vehicle data.</small>
     </form>
   </div>
 </section>

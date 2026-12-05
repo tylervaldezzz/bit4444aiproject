@@ -72,16 +72,13 @@
     {% endfor %}
   </div>
   <form class="staff-release" action="{{ url_for('vacate_spot') }}" method="post">
-    <div><span class="section-kicker">DEMO STAFF ACTION</span><p>Simulate a pass holder leaving or a pass being reclaimed. The next eligible member is chosen automatically.</p></div>
+    <div><span class="section-kicker">PUBLIC DEMO VACANCY ACTION</span><p>Simulate a pass holder leaving or a pass being reclaimed. The next eligible member is chosen automatically. This demo control is public and is not production authorization.</p></div>
     <label>Spot
       <select name="spot_code" required>
         {% for spot in spots if spot.status == 'occupied' %}
           <option value="{{ spot.spot_code }}">{{ spot.display_name }}</option>
         {% endfor %}
       </select>
-    </label>
-    <label>Staff key
-      <input type="password" name="staff_key" placeholder="Set DOMO_STAFF_KEY" required>
     </label>
     <button class="button button-dark" type="submit">Open spot <span aria-hidden="true">↗</span></button>
   </form>

@@ -15,5 +15,5 @@ Use Flask for the web application and PyMySQL for MySQL access. Record annual me
 
 - The application requires a configured MySQL server.
 - No real card details or payment transactions are collected.
-- Email-domain checks and the demo staff key are not substitutes for employee authentication and authorization.
+- Email-domain checks are not substitutes for employee authentication. The public vacancy control is a demo-only prototype action, not production authorization.
 - Production use requires an identity provider, a real payment integration, and reviewed access controls.

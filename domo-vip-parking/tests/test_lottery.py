@@ -1,5 +1,8 @@
 import unittest
+import os
+from unittest.mock import MagicMock, patch
 
+from app import app
 from services import draw_one
 
 
@@ -58,6 +61,30 @@ class LotteryTests(unittest.TestCase):
         cursor = Cursor()
         self.assertIsNone(draw_one(cursor))
         self.assertEqual(len(cursor.statements), 2)
+
+
+class VacancyRouteTests(unittest.TestCase):
+    def setUp(self):
+        app.config.update(TESTING=True)
+        self.client = app.test_client()
+
+    def test_public_vacancy_action_works_without_a_staff_key(self):
+        connection = MagicMock()
+        cursor = MagicMock()
+        connection.cursor.return_value.__enter__.return_value = cursor
+        cursor.fetchone.return_value = {"id": 4, "employee_id": None}
+
+        with patch.dict(os.environ, {}, clear=True):
+            with patch("app.connect") as connect_mock:
+                connect_mock.return_value.__enter__.return_value = connection
+                with patch("app.draw_one", return_value=None):
+                    response = self.client.post(
+                        "/staff/vacate",
+                        data={"spot_code": "VIP-04"},
+                    )
+
+        self.assertEqual(response.status_code, 302)
+        connection.commit.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ DOMO employees have no clear, consistent way to request one of the ten premium p
 
 ## Solution
 
-Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and staff can simulate a spot becoming vacant.
+Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and any demo visitor can simulate a spot becoming vacant.
 
 ## User Stories
 
@@ -25,7 +25,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 13. As a member whose annual term is ending, I want to renew for another year, so that I can remain eligible for future draws.
 14. As a member with an expired term, I want the application to exclude me from draws until I renew, so that eligibility is tied to a current annual membership.
 15. As a member, I want clear confirmation when I join, renew, or receive a spot, so that I know the outcome of my action.
-16. As authorized demo staff, I want to mark an occupied spot vacant when a holder leaves or a pass is reclaimed, so that the lottery can respond to a real or simulated opening.
+16. As a demo visitor, I want to mark an occupied spot vacant when a holder leaves or a pass is reclaimed, so that the lottery can respond to a real or simulated opening.
 17. As a program operator, I want the vacancy action to be available to everyone for demo purposes.
 18. As an employee, I want a newly vacant spot to remain available if there are no eligible members, so that the application does not assign a pass to an expired or nonexistent member.
 19. As a program operator, I want employee, membership, payment-period, and spot-assignment records persisted in MySQL, so that the demo retains state between requests.
@@ -85,7 +85,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 ### 2026-12-02 — Demo MVP and repository setup
 
 - Confirmed the demo scope: simulated $100 USD annual waitlist fee, employee self-service, spot/capacity views, informational position lookup, and random allocation when a holder leaves or a pass is reclaimed.
-- Implemented the Flask, MySQL, and PyMySQL demo in the `domo-vip-parking` project directory. It includes ten seeded VIP spots (eight sample occupied, two open), enrollment and renewal records, position lookup, random awards, and a staff-key-protected vacancy action.
+- Implemented the Flask, MySQL, and PyMySQL demo in the `domo-vip-parking` project directory. It includes ten seeded VIP spots (eight sample occupied, two open), enrollment and renewal records, position lookup, random awards, and a public, keyless vacancy action.
 - Used an HTML/CSS capacity display rather than generating charts; FusionCharts is therefore not needed for this version.
 - Initialized the local Git repository and configured `origin` to the supplied GitHub repository. Added the repository guidance, glossary, and initial architecture decision record.
 - Published this PRD as GitHub issue [#1](https://github.com/tylervaldezzz/bit4444aiproject/issues/1) with the `ready-for-agent` label; the label was created because it was not present in the repository.

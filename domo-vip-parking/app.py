@@ -546,13 +546,7 @@ def delete_vehicle(vehicle_id):
 
 @app.post("/staff/vacate")
 def vacate_spot():
-    configured_key = os.getenv("DOMO_STAFF_KEY")
-    supplied_key = request.form.get("staff_key", "")
     spot_code = request.form.get("spot_code", "").strip()
-    if not configured_key or supplied_key != configured_key:
-        flash("Staff authorization failed. Configure DOMO_STAFF_KEY for this demo action.", "error")
-        return redirect(url_for("index") + "#spots")
-
     try:
         with connect() as connection:
             with connection.cursor() as cursor:

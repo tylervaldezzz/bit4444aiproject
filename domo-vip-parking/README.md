@@ -50,14 +50,12 @@ environment variables before starting the services:
 $env:DB_PASSWORD = "choose-a-local-database-password"
 $env:MYSQL_ROOT_PASSWORD = "choose-a-local-root-password"
 $env:DOMO_EMAIL_DOMAIN = "domo.com"
-$env:DOMO_STAFF_KEY = "choose-a-local-staff-key"
 docker compose up --build -d
 ```
 
 The defaults are not for production. The application allows only the configured
-email domain (default `domo.com`) and protects the demo vacancy control with
-`DOMO_STAFF_KEY`. Compose uses `demo-staff-key` unless you override it; enter
-that value in the dashboard's demo staff action.
+email domain (default `domo.com`). The public vacancy control is demo-only and
+does not provide production authorization.
 
 ## Demo behavior
 
@@ -72,7 +70,7 @@ that value in the dashboard's demo staff action.
 - Vehicle management uses a DOMO email lookup, like the rest of this demo. It
   does not verify account ownership and is not production authorization.
 - New members are picked at random for open spots. When an occupied spot is
-  vacated through the demo staff control, one eligible waitlist member is drawn
+  vacated through the public demo vacancy control, one eligible waitlist member is drawn
   automatically.
 - The capacity display is built with HTML/CSS and does not generate charts.
 

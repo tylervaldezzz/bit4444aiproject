@@ -393,6 +393,8 @@ def cancel_waitlist():
                     (employee_id,),
                 )
                 cursor.execute("DELETE FROM employees WHERE id = %s", (employee_id,))
+                while draw_one(cursor) is not None:
+                    pass
                 connection.commit()
     except pymysql.MySQLError:
         app.logger.exception("Unable to cancel waitlist reservation")

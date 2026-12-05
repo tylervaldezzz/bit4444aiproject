@@ -6,7 +6,7 @@ DOMO employees have no clear, consistent way to request one of the ten premium p
 
 ## Solution
 
-Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and staff can simulate a spot becoming vacant with a configured demo key.
+Provide a responsive web application that displays the ten VIP spots and current capacity, lets DOMO employees join and renew an annual waitlist membership, and shows their informational waitlist position. When a space opens, award it through a random draw among active, paid-up members. The initial release is a demo: its $100 USD annual fee is simulated, employee access is restricted by a configurable email domain rather than verified identity, and any demo visitor can simulate a spot becoming vacant.
 
 ## User Stories
 
@@ -25,7 +25,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 13. As a member whose annual term is ending, I want to renew for another year, so that I can remain eligible for future draws.
 14. As a member with an expired term, I want the application to exclude me from draws until I renew, so that eligibility is tied to a current annual membership.
 15. As a member, I want clear confirmation when I join, renew, or receive a spot, so that I know the outcome of my action.
-16. As authorized demo staff, I want to mark an occupied spot vacant when a holder leaves or a pass is reclaimed, so that the lottery can respond to a real or simulated opening.
+16. As a demo visitor, I want to mark an occupied spot vacant when a holder leaves or a pass is reclaimed, so that the lottery can respond to a real or simulated opening.
 17. As a program operator, I want the vacancy action to be available to everyone for demo purposes.
 18. As an employee, I want a newly vacant spot to remain available if there are no eligible members, so that the application does not assign a pass to an expired or nonexistent member.
 19. As a program operator, I want employee, membership, payment-period, and spot-assignment records persisted in MySQL, so that the demo retains state between requests.
@@ -38,6 +38,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 26. As a member, there should only be the option to add up to 2 cars.
 27. As a member, I can not enter a plate that has already been registered and will be warned and prevented from doing so if I do.
 28. As a member, I want to cancel my reservation and all of my info and cars should be deleted from the waitlist.
+29. As a member holding a spot, I want to check the status of my assigned spot, so that I can confirm that I have one.
 
 ## Implementation Decisions
 
@@ -47,11 +48,14 @@ Provide a responsive web application that displays the ten VIP spots and current
 - The lottery selects an eligible member randomly when the application assigns an open spot. The displayed waitlist position is a join-time reference and has no effect on selection.
 - Employees are screened using a configurable work-email domain. The demo does not verify mailbox ownership or provide authenticated employee accounts.
 - Anyone can use the demo vacancy action. It is a prototype control, not production authorization.
-- Every car tied to an employee must have a year, make, model, and a distinct plate (1-7 characters inclusive). There should only be an option to add a second car and never a third.
+- Members can add, edit, and remove up to two vehicles for an active reservation or awarded pass. Each vehicle has a model year, make, model, and a globally unique plate of 1-7 characters.
+- Vehicle management uses work-email lookup and is not authenticated; it is a demo flow, not production authorization.
 - Employees on the waitlist are able to delete their waitlist reservation which deletes their information and car information from the database. If they wish to return they must sign up again from scratch.
 - A clean database is seeded with ten spots, eight sample occupied spots, and two open spots.
 - Capacity is rendered with HTML/CSS. No chart is generated, so FusionCharts is not required in this release.
 - The app is a demo and must not be treated as a production payment or employee access system.
+- Members that hold a spot in the demo keep it and don't need to renew. Renewal only applies to waitlist memberships. Check status shows spot holders their assigned spot.
+- Check Waitlist position feature is renamed "check waitlist position / spot" Waitlist members see their position and spot holders see their assigned spot.
 
 ## Testing Decisions
 
@@ -59,7 +63,8 @@ Provide a responsive web application that displays the ten VIP spots and current
 - Test employee-domain validation, enrollment and duplicate prevention, simulated payment periods, renewal, reference position, vacancy handling, random awards, and the exclusion of expired memberships.
 - Keep focused lottery unit tests for the important edge cases: no open spot, no eligible member, and a successful assignment.
 - Ensure tests assert externally visible behavior and database state, not the specific SQL statements or private helper implementation.
-- No established application-level test suite or test conventions existed in the app workspace when this PRD was drafted. The prototype includes focused unit cases for the lottery helper; route-to-database integration coverage is the next seam to add.
+- Vehicle route tests cover add, edit, remove, field validation, plate-length boundaries, duplicate plates, and the two-vehicle limit while checking persisted MySQL state.
+- The current integration tests create unique employee records in the configured MySQL database and clean them up; they do not yet provision a separate test database.
 
 ## Out of Scope
 
@@ -83,7 +88,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 ### 2026-12-02 — Demo MVP and repository setup
 
 - Confirmed the demo scope: simulated $100 USD annual waitlist fee, employee self-service, spot/capacity views, informational position lookup, and random allocation when a holder leaves or a pass is reclaimed.
-- Implemented the Flask, MySQL, and PyMySQL demo in the `domo-vip-parking` project directory. It includes ten seeded VIP spots (eight sample occupied, two open), enrollment and renewal records, position lookup, random awards, and a staff-key-protected vacancy action.
+- Implemented the Flask, MySQL, and PyMySQL demo in the `domo-vip-parking` project directory. It includes ten seeded VIP spots (eight sample occupied, two open), enrollment and renewal records, position lookup, random awards, and a public, keyless vacancy action.
 - Used an HTML/CSS capacity display rather than generating charts; FusionCharts is therefore not needed for this version.
 - Initialized the local Git repository and configured `origin` to the supplied GitHub repository. Added the repository guidance, glossary, and initial architecture decision record.
 - Published this PRD as GitHub issue [#1](https://github.com/tylervaldezzz/bit4444aiproject/issues/1) with the `ready-for-agent` label; the label was created because it was not present in the repository.
@@ -101,3 +106,9 @@ Provide a responsive web application that displays the ten VIP spots and current
 
 - Committed the app, PRD, Docker setup, and repository docs as `645a860` on local branch `feature/domo-vip-parking-prd`, based on `origin/main`.
 - The commit has not been pushed. The pre-existing untracked `.github/` directory was left untouched and excluded.
+
+### 2026-12-04 — Vehicle reservation management
+
+- Added persistent vehicle records and member self-service lookup, add, edit, and remove flows for active reservations and awarded passes.
+- Enforced a maximum of two vehicles per member and globally unique normalized plates of 1-7 characters; vehicle year, make, and model are validated.
+- Added MySQL-backed route tests for vehicle CRUD, field and plate-length validation, duplicate plates, and the per-member limit. The complete containerized test suite passes.

@@ -1,0 +1,2 @@
+Issue | What was wrong | How I caught it | fix commit
+Issue 02 (Cancel Reservation) | When someone with a spot cancels the spot is not put up for lottery and given to a lottery winner. | There was 1 open spot that wasn't filled even with a few employees on the waitlist. Checked the SQL database and found an employee that held a spot and canceled their reservation. The spot opened up but the lottery wasn't running. | a2b95ae

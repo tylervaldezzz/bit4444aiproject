@@ -235,9 +235,6 @@ def renew_waitlist():
     if len(email) > 254 or not is_employee_email(email):
         flash("Use your DOMO work email address.", "error")
         return redirect(url_for("index") + "#renew")
-    if not confirmed:
-        flash("Confirm the annual fee to continue.", "error")
-        return redirect(url_for("index") + "#renew")
 
     try:
         with connect() as connection:
@@ -248,7 +245,7 @@ def renew_waitlist():
                     SELECT w.id, w.status, w.expires_at
                     FROM waitlist_entries AS w
                     JOIN employees AS e ON e.id = w.employee_id
-                    WHERE e.email = %s AND w.status = 'active'
+                    WHERE e.email = %s AND w.status IN ('active', 'awarded')
                     ORDER BY w.id DESC
                     LIMIT 1 FOR UPDATE
                     """,
@@ -258,6 +255,17 @@ def renew_waitlist():
                 if entry is None:
                     connection.rollback()
                     flash("No renewable waitlist entry was found for that email.", "error")
+                    return redirect(url_for("index") + "#renew")
+                if entry["status"] == "awarded":
+                    connection.rollback()
+                    flash(
+                        "You already hold a VIP spot and do not need to renew.",
+                        "info",
+                    )
+                    return redirect(url_for("index") + "#renew")
+                if not confirmed:
+                    connection.rollback()
+                    flash("Confirm the annual fee to continue.", "error")
                     return redirect(url_for("index") + "#renew")
 
                 cursor.execute(
@@ -300,6 +308,29 @@ def waitlist_position():
         with connection.cursor() as cursor:
             cursor.execute(
                 """
+                SELECT ps.spot_code, ps.display_name
+                FROM parking_spots AS ps
+                JOIN employees AS e ON e.id = ps.employee_id
+                JOIN waitlist_entries AS w ON w.employee_id = e.id
+                WHERE e.email = %s
+                    AND ps.status = 'occupied'
+                    AND w.status = 'awarded'
+                ORDER BY w.id DESC
+                LIMIT 1
+                """,
+                (email,),
+            )
+            awarded_spot = cursor.fetchone()
+            if awarded_spot is not None:
+                flash(
+                    f"You hold VIP spot {awarded_spot['spot_code']} "
+                    f"({awarded_spot['display_name']}). Your assigned spot is confirmed.",
+                    "success",
+                )
+                return redirect(url_for("index") + "#position")
+
+            cursor.execute(
+                """
                 SELECT w.id, w.joined_at
                 FROM waitlist_entries AS w
                 JOIN employees AS e ON e.id = w.employee_id
@@ -311,7 +342,7 @@ def waitlist_position():
             )
             entry = cursor.fetchone()
             if entry is None:
-                flash("No active waitlist entry was found for that email.", "error")
+                flash("No active waitlist entry or awarded spot was found for that email.", "error")
                 return redirect(url_for("index") + "#position")
             cursor.execute(
                 """

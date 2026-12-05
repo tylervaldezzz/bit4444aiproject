@@ -67,6 +67,9 @@ does not provide production authorization.
 - Members can cancel a reservation to delete the employee record, waitlist and
   payment records, and associated vehicles. Awarded passes are released back to
   the available pool, and returning members must enroll again from scratch.
+- Awarded spot holders can use the waitlist position / spot check to confirm
+  their assigned spot. Renewal is waitlist-only; spot holders receive a clear
+  message that they do not need to renew.
 - Vehicle management uses a DOMO email lookup, like the rest of this demo. It
   does not verify account ownership and is not production authorization.
 - New members are picked at random for open spots. When an occupied spot is

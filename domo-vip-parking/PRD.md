@@ -38,6 +38,7 @@ Provide a responsive web application that displays the ten VIP spots and current
 26. As a member, there should only be the option to add up to 2 cars.
 27. As a member, I can not enter a plate that has already been registered and will be warned and prevented from doing so if I do.
 28. As a member, I want to cancel my reservation and all of my info and cars should be deleted from the waitlist.
+29. As a member holding a spot, I want to check the status of my assigned spot, so that I can confirm that I have one.
 
 ## Implementation Decisions
 
@@ -53,6 +54,8 @@ Provide a responsive web application that displays the ten VIP spots and current
 - A clean database is seeded with ten spots, eight sample occupied spots, and two open spots.
 - Capacity is rendered with HTML/CSS. No chart is generated, so FusionCharts is not required in this release.
 - The app is a demo and must not be treated as a production payment or employee access system.
+- Members that hold a spot in the demo keep it and don't need to renew. Renewal only applies to waitlist memberships. Check status shows spot holders their assigned spot.
+- Check Waitlist position feature is renamed "check waitlist position / spot" Waitlist members see their position and spot holders see their assigned spot.
 
 ## Testing Decisions
 
